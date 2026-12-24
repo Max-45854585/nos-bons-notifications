@@ -6,12 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff5f7">
   <link rel="manifest" href="/nos-bons-notifications/manifest.json">
-  <title>Nos bons à deux</title>
-
-  <script
-    src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"
-    defer>
-  </script>
+  <title>Diagnostic Nos bons à deux</title>
 
   <style>
     body {
@@ -19,12 +14,12 @@
       background: #fff5f7;
       color: #49333d;
       text-align: center;
-      padding: 45px 20px;
+      padding: 35px 15px;
     }
     main {
       max-width: 430px;
-      margin: 30px auto;
-      padding: 28px;
+      margin: 20px auto;
+      padding: 25px;
       background: white;
       border-radius: 20px;
       box-shadow: 0 4px 20px #00000012;
@@ -37,64 +32,117 @@
       border-radius: 12px;
       padding: 15px 22px;
       font-size: 17px;
-      cursor: pointer;
     }
-    #statut { margin-top: 20px; }
+    #statut {
+      margin-top: 20px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.5;
+    }
   </style>
+
+  <script>
+    window.sdkCharge = false;
+
+    function afficher(message) {
+      document.getElementById("statut").textContent = message;
+    }
+
+    window.addEventListener("load", function() {
+      setTimeout(function() {
+        if (!window.sdkCharge) {
+          afficher(
+            "DIAGNOSTIC : le SDK OneSignal n'a pas terminé son chargement.\n\nVérifie ta connexion et le chargement du SDK."
+          );
+        }
+      }, 12000);
+    });
+  </script>
+
+  <script
+    src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"
+    defer
+    onload="window.sdkCharge = true;"
+    onerror="afficher('ERREUR : impossible de charger le fichier OneSignal depuis le CDN.');">
+  </script>
 </head>
 
 <body>
   <main>
     <h1>Nos bons à deux ❤️</h1>
-    <p>Active les notifications pour recevoir les nouvelles du carnet.</p>
+    <p>Diagnostic des notifications</p>
     <button id="activer" disabled>Chargement…</button>
-    <p id="statut">Connexion à OneSignal en cours…</p>
+    <p id="statut">1. Chargement du SDK OneSignal…</p>
   </main>
 
   <script>
     const APP_ID = "b2addfbd-8dda-40a5-bac6-ace6e7606f8b";
     const bouton = document.getElementById("activer");
-    const statut = document.getElementById("statut");
 
     window.OneSignalDeferred = window.OneSignalDeferred || [];
 
-    OneSignalDeferred.push(async function(OneSignal) {
-      try {
-        await OneSignal.init({
-          appId: APP_ID,
-          serviceWorkerPath:
-            "/nos-bons-notifications/OneSignalSDKWorker.js",
-          serviceWorkerParam: {
-            scope: "/nos-bons-notifications/"
-          }
-        });
+    let initialisationTerminee = false;
 
-        statut.textContent = "OneSignal est prêt ❤️";
+    const delai = setTimeout(function() {
+      if (!initialisationTerminee) {
+        afficher(
+          "DIAGNOSTIC : délai dépassé.\n\n" +
+          "Le SDK a été chargé : " + window.sdkCharge + "\n" +
+          "La fonction d'initialisation n'a pas terminé."
+        );
+      }
+    }, 20000);
+
+    OneSignalDeferred.push(async function(OneSignal) {
+      afficher("2. SDK chargé. Initialisation OneSignal…");
+
+      try {
+        await Promise.race([
+          OneSignal.init({
+            appId: APP_ID,
+            serviceWorkerPath:
+              "/nos-bons-notifications/OneSignalSDKWorker.js",
+            serviceWorkerParam: {
+              scope: "/nos-bons-notifications/"
+            }
+          }),
+          new Promise(function(_, reject) {
+            setTimeout(function() {
+              reject(new Error("Délai dépassé pendant OneSignal.init()"));
+            }, 15000);
+          })
+        ]);
+
+        initialisationTerminee = true;
+        clearTimeout(delai);
+
+        afficher("3. SUCCÈS : OneSignal est initialisé ❤️");
         bouton.textContent = "Activer mes notifications";
         bouton.disabled = false;
 
         bouton.addEventListener("click", async function() {
           try {
-            statut.textContent = "Activation en cours…";
+            afficher("Demande d'autorisation en cours…");
             await OneSignal.Notifications.requestPermission();
 
-            const autorisation =
-              OneSignal.Notifications.permission;
-
-            if (autorisation) {
-              statut.textContent =
-                "Autorisation accordée ❤️ Vérification de l'inscription…";
-            } else {
-              statut.textContent =
-                "Autorisation non accordée. Vérifie les réglages de notifications de ton iPhone.";
-            }
+            afficher(
+              "Autorisation : " +
+              OneSignal.Notifications.permission
+            );
           } catch (e) {
-            statut.textContent = "Erreur d'activation : " + e.message;
+            afficher("ERREUR D'AUTORISATION : " + e.message);
           }
         });
 
       } catch (e) {
-        statut.textContent = "Erreur de connexion OneSignal : " + e.message;
+        initialisationTerminee = true;
+        clearTimeout(delai);
+
+        afficher(
+          "ERREUR D'INITIALISATION :\n\n" +
+          (e.message || String(e)) +
+          "\n\nSDK chargé : " + window.sdkCharge
+        );
       }
     });
   </script>
