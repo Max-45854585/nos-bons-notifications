@@ -1,0 +1,76 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nos bons à deux</title>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #fff5f7;
+      color: #49333d;
+      text-align: center;
+      padding: 45px 20px;
+    }
+    main {
+      max-width: 430px;
+      margin: 30px auto;
+      padding: 28px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px #00000012;
+    }
+    h1 { color: #c05278; }
+    button {
+      background: #c05278;
+      color: white;
+      border: 0;
+      border-radius: 12px;
+      padding: 15px 22px;
+      font-size: 17px;
+      cursor: pointer;
+    }
+    #statut { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Nos bons à deux ❤️</h1>
+    <p>Active les notifications pour recevoir les nouvelles du carnet.</p>
+    <button id="activer">Activer mes notifications</button>
+    <p id="statut">En attente de configuration…</p>
+  </main>
+
+  <script>
+    const APP_ID = "b2addfbd-8dda-40a5-bac6-ace6e7606f8b";
+
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: APP_ID,
+        serviceWorkerPath: "/nos-bons-notifications/OneSignalSDKWorker.js",
+        serviceWorkerParam: {
+          scope: "/nos-bons-notifications/"
+        }
+      });
+
+      document.getElementById("statut").textContent =
+        "Prêt à activer les notifications ❤️";
+
+      document.getElementById("activer").addEventListener("click", async function() {
+        try {
+          await OneSignal.Notifications.requestPermission();
+          document.getElementById("statut").textContent =
+            "Demande d'autorisation effectuée.";
+        } catch (e) {
+          document.getElementById("statut").textContent =
+            "Erreur : " + e.message;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
