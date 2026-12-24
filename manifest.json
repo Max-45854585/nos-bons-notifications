@@ -1,0 +1,10 @@
+{
+  "name": "Nos bons à deux",
+  "short_name": "Nos bons",
+  "id": "/nos-bons-notifications/",
+  "start_url": "/nos-bons-notifications/",
+  "scope": "/nos-bons-notifications/",
+  "display": "standalone",
+  "background_color": "#fff5f7",
+  "theme_color": "#fff5f7"
+}
