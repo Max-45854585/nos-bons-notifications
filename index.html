@@ -4,8 +4,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff5f7">
+  <link rel="manifest" href="/nos-bons-notifications/manifest.json">
   <title>Nos bons à deux</title>
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+
+  <script
+    src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"
+    defer>
+  </script>
+
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -35,41 +42,60 @@
     #statut { margin-top: 20px; }
   </style>
 </head>
+
 <body>
   <main>
     <h1>Nos bons à deux ❤️</h1>
     <p>Active les notifications pour recevoir les nouvelles du carnet.</p>
-    <button id="activer">Activer mes notifications</button>
-    <p id="statut">En attente de configuration…</p>
+    <button id="activer" disabled>Chargement…</button>
+    <p id="statut">Connexion à OneSignal en cours…</p>
   </main>
 
   <script>
     const APP_ID = "b2addfbd-8dda-40a5-bac6-ace6e7606f8b";
+    const bouton = document.getElementById("activer");
+    const statut = document.getElementById("statut");
 
     window.OneSignalDeferred = window.OneSignalDeferred || [];
 
     OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: APP_ID,
-        serviceWorkerPath: "/nos-bons-notifications/OneSignalSDKWorker.js",
-        serviceWorkerParam: {
-          scope: "/nos-bons-notifications/"
-        }
-      });
+      try {
+        await OneSignal.init({
+          appId: APP_ID,
+          serviceWorkerPath:
+            "/nos-bons-notifications/OneSignalSDKWorker.js",
+          serviceWorkerParam: {
+            scope: "/nos-bons-notifications/"
+          }
+        });
 
-      document.getElementById("statut").textContent =
-        "Prêt à activer les notifications ❤️";
+        statut.textContent = "OneSignal est prêt ❤️";
+        bouton.textContent = "Activer mes notifications";
+        bouton.disabled = false;
 
-      document.getElementById("activer").addEventListener("click", async function() {
-        try {
-          await OneSignal.Notifications.requestPermission();
-          document.getElementById("statut").textContent =
-            "Demande d'autorisation effectuée.";
-        } catch (e) {
-          document.getElementById("statut").textContent =
-            "Erreur : " + e.message;
-        }
-      });
+        bouton.addEventListener("click", async function() {
+          try {
+            statut.textContent = "Activation en cours…";
+            await OneSignal.Notifications.requestPermission();
+
+            const autorisation =
+              OneSignal.Notifications.permission;
+
+            if (autorisation) {
+              statut.textContent =
+                "Autorisation accordée ❤️ Vérification de l'inscription…";
+            } else {
+              statut.textContent =
+                "Autorisation non accordée. Vérifie les réglages de notifications de ton iPhone.";
+            }
+          } catch (e) {
+            statut.textContent = "Erreur d'activation : " + e.message;
+          }
+        });
+
+      } catch (e) {
+        statut.textContent = "Erreur de connexion OneSignal : " + e.message;
+      }
     });
   </script>
 </body>
