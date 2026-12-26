@@ -1,62 +1,69 @@
-
+```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff5f7">
-  <link rel="manifest" href="/nos-bons-notifications/manifest.json">
   <title>Nos bons à deux ❤️</title>
   <style>
     body {
       font-family: Arial, sans-serif;
       background: #fff5f7;
-      color: #49333d;
+      color: #402d35;
       text-align: center;
-      padding: 35px 15px;
+      padding: 35px 18px;
     }
-    main {
-      max-width: 430px;
+    .card {
+      max-width: 420px;
       margin: 30px auto;
       padding: 25px;
       background: white;
-      border-radius: 20px;
-      box-shadow: 0 4px 20px #00000012;
+      border-radius: 18px;
+      box-shadow: 0 4px 18px #00000012;
     }
-    h1 { color: #c05278; }
     button {
       display: block;
       width: 100%;
-      margin: 12px 0;
-      background: #c05278;
-      color: white;
+      padding: 17px;
+      margin: 15px 0;
       border: 0;
       border-radius: 12px;
-      padding: 15px;
-      font-size: 17px;
-      cursor: pointer;
+      background: #d94f78;
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
     }
-    button:disabled { opacity: .5; }
-    #statut { white-space: pre-wrap; overflow-wrap: anywhere; }
+    button:disabled {
+      opacity: .5;
+    }
+    #message {
+      margin-top: 20px;
+      line-height: 1.5;
+    }
   </style>
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
 <body>
-  <main>
+  <div class="card">
     <h1>Nos bons à deux ❤️</h1>
-    <p>Associe ce téléphone à son propriétaire.</p>
+    <p>Choisis à qui appartient ce téléphone.</p>
 
-    <button id="maxime" disabled>Je suis Maxime</button>
-    <button id="madame" disabled>Je suis Madame</button>
+    <button id="maxime" onclick="associer('maxime')">
+      Je suis Maxime
+    </button>
 
-    <p id="statut">Connexion à OneSignal…</p>
-  </main>
+    <button id="madame" onclick="associer('madame')">
+      Je suis Madame
+    </button>
+
+    <div id="message">En attente de ton choix…</div>
+  </div>
+
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 
   <script>
-    const APP_ID = "b2addfbd-8dda-40a5-bac6-ace6e7606f8b";
-    const statut = document.getElementById("statut");
-    const boutonMaxime = document.getElementById("maxime");
-    const boutonMadame = document.getElementById("madame");
+    const APP_ID = "b2addfbd-8dda-40a5-bac6-ace6e7608f6b";
+
+    let oneSignalPret = false;
 
     window.OneSignalDeferred = window.OneSignalDeferred || [];
 
@@ -64,40 +71,62 @@
       try {
         await OneSignal.init({
           appId: APP_ID,
-          serviceWorkerPath:
-            "/nos-bons-notifications/OneSignalSDKWorker.js",
+          serviceWorkerPath: "/nos-bons-notifications/OneSignalSDKWorker.js",
           serviceWorkerParam: {
             scope: "/nos-bons-notifications/"
           }
         });
 
-        statut.textContent = "OneSignal est prêt ❤️";
-
-        boutonMaxime.disabled = false;
-        boutonMadame.disabled = false;
-
-        async function associer(nom, identifiant) {
-          try {
-            statut.textContent = "Association de " + nom + " en cours…";
-            await OneSignal.login(identifiant);
-            statut.textContent = "Téléphone associé à " + nom + " ❤️";
-          } catch (e) {
-            statut.textContent = "Erreur : " + e.message;
-          }
-        }
-
-        boutonMaxime.onclick = function() {
-          associer("Maxime", "maxime");
-        };
-
-        boutonMadame.onclick = function() {
-          associer("Madame", "madame");
-        };
+        oneSignalPret = true;
+        document.getElementById("message").textContent =
+          "Connexion prête. Choisis ton espace.";
 
       } catch (e) {
-        statut.textContent = "Erreur OneSignal : " + e.message;
+        document.getElementById("message").textContent =
+          "Erreur de connexion : " + e.message;
+        console.error(e);
       }
     });
+
+    async function associer(personne) {
+      const message = document.getElementById("message");
+      const boutons = document.querySelectorAll("button");
+
+      boutons.forEach(b => b.disabled = true);
+
+      try {
+        if (!oneSignalPret) {
+          throw new Error("OneSignal n'est pas encore prêt. Recharge la page.");
+        }
+
+        message.textContent = "Activation des notifications…";
+
+        const permission =
+          await OneSignal.Notifications.permissionNative();
+
+        if (!permission) {
+          await OneSignal.Notifications.requestPermission();
+        }
+
+        await OneSignal.User.PushSubscription.optIn();
+
+        message.textContent = "Association du téléphone…";
+
+        await OneSignal.login(personne);
+
+        message.textContent =
+          "✅ Téléphone associé à " +
+          (personne === "maxime" ? "Maxime" : "Madame") +
+          " et demande de réactivation effectuée ! ❤️";
+
+      } catch (e) {
+        message.textContent = "❌ Erreur : " + e.message;
+        console.error(e);
+      } finally {
+        boutons.forEach(b => b.disabled = false);
+      }
+    }
   </script>
 </body>
 </html>
+```
