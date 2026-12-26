@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -76,41 +77,53 @@
 
     let OS = null;
     let pret = false;
+    let initialisationTerminee = false;
 
     function afficherErreur(erreur) {
-      console.error("Erreur OneSignal :", erreur);
+      console.error("OneSignal :", erreur);
       message.textContent =
         "❌ Erreur OneSignal : " +
         (erreur.message || String(erreur));
     }
 
-    // Détecter un éventuel échec de chargement du SDK
+    // Détection du chargement du SDK
     const scriptSDK = document.querySelector(
       'script[src*="OneSignalSDK.page.js"]'
     );
 
     scriptSDK.addEventListener("error", function() {
+      initialisationTerminee = true;
       afficherErreur(
-        new Error("Le fichier OneSignalSDK.page.js ne se charge pas.")
+        new Error("Impossible de charger le SDK OneSignal.")
       );
     });
 
-    // Initialisation OneSignal
+    // Initialisation officielle OneSignal
     OneSignalDeferred.push(async function(OneSignal) {
       try {
         message.textContent = "Initialisation de OneSignal…";
 
         await OneSignal.init({
           appId: APP_ID,
+
+          safari_web_id:
+            "web.onesignal.auto.31ba082c-c81b-42a5-be17-ec59d526e60e",
+
           serviceWorkerPath:
             "/nos-bons-notifications/OneSignalSDKWorker.js",
+
           serviceWorkerParam: {
             scope: "/nos-bons-notifications/"
+          },
+
+          notifyButton: {
+            enable: true
           }
         });
 
         OS = OneSignal;
         pret = true;
+        initialisationTerminee = true;
 
         boutons.forEach(function(b) {
           b.disabled = false;
@@ -120,24 +133,21 @@
           "✅ OneSignal est prêt. Choisis ton espace.";
 
       } catch (erreur) {
+        initialisationTerminee = true;
         afficherErreur(erreur);
       }
     });
 
-    // Signaler si l'initialisation ne répond pas
+    // Délai de diagnostic
     setTimeout(function() {
-      if (!pret && message.textContent.includes("Chargement")) {
+      if (!initialisationTerminee) {
         message.textContent =
-          "⚠️ Le SDK OneSignal ne répond pas. " +
-          "L'initialisation est bloquée. Recharge la page.";
-      } else if (!pret) {
-        message.textContent =
-          "⚠️ OneSignal n'a pas terminé son initialisation. " +
-          "Consulte le message d'erreur.";
+          "⚠️ OneSignal ne termine pas son initialisation. " +
+          "Le SDK ou le service worker est bloqué.";
       }
     }, 20000);
 
-    // Association du téléphone à une personne
+    // Association du téléphone
     async function associer(personne) {
       if (!pret || !OS) {
         message.textContent =
@@ -151,10 +161,64 @@
 
       try {
         message.textContent =
-          "Vérification de l'autorisation…";
+          "Vérification des autorisations…";
 
         if (!OS.Notifications.permission) {
           await OS.Notifications.requestPermission();
         }
 
-        if (!OS.Notifications.permission
+        if (!OS.Notifications.permission) {
+          throw new Error(
+            "Autorisation des notifications refusée."
+          );
+        }
+
+        message.textContent =
+          "Association à " + personne + "…";
+
+        await OS.login(personne);
+
+        message.textContent =
+          "Activation des notifications…";
+
+        await OS.User.PushSubscription.optIn();
+
+        await new Promise(function(resolve) {
+          setTimeout(resolve, 3000);
+        });
+
+        if (OS.User.PushSubscription.optedIn === true) {
+          message.textContent =
+            "❤️ Téléphone associé à " +
+            (personne === "maxime" ? "Maxime" : "Madame") +
+            ". Abonnement actif !";
+        } else {
+          message.textContent =
+            "⚠️ Association effectuée, abonnement non confirmé.";
+        }
+
+      } catch (erreur) {
+        afficherErreur(erreur);
+      } finally {
+        boutons.forEach(function(b) {
+          b.disabled = false;
+        });
+      }
+    }
+
+    document.getElementById("maxime").addEventListener(
+      "click",
+      function() {
+        associer("maxime");
+      }
+    );
+
+    document.getElementById("madame").addEventListener(
+      "click",
+      function() {
+        associer("madame");
+      }
+    );
+  </script>
+</body>
+</html>
