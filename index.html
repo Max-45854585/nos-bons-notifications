@@ -1,18 +1,19 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nos bons à deux ❤️</title>
+
   <style>
     body {
       font-family: Arial, sans-serif;
       background: #fff5f7;
       color: #402d35;
       text-align: center;
-      padding: 35px 18px;
+      padding: 30px 18px;
     }
+
     .card {
       max-width: 420px;
       margin: 30px auto;
@@ -21,6 +22,7 @@
       border-radius: 18px;
       box-shadow: 0 4px 18px #00000012;
     }
+
     button {
       display: block;
       width: 100%;
@@ -33,100 +35,150 @@
       font-size: 18px;
       font-weight: bold;
     }
+
     button:disabled {
       opacity: .5;
     }
+
     #message {
       margin-top: 20px;
       line-height: 1.5;
+      overflow-wrap: anywhere;
     }
   </style>
+
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+  </script>
+
+  <script
+    src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"
+    defer>
+  </script>
 </head>
+
 <body>
   <div class="card">
     <h1>Nos bons à deux ❤️</h1>
     <p>Choisis à qui appartient ce téléphone.</p>
 
-    <button id="maxime" onclick="associer('maxime')">
-      Je suis Maxime
-    </button>
+    <button id="maxime" disabled>Je suis Maxime</button>
+    <button id="madame" disabled>Je suis Madame</button>
 
-    <button id="madame" onclick="associer('madame')">
-      Je suis Madame
-    </button>
-
-    <div id="message">En attente de ton choix…</div>
+    <div id="message">Chargement de OneSignal…</div>
   </div>
-
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 
   <script>
     const APP_ID = "b2addfbd-8dda-40a5-bac6-ace6e7608f6b";
 
-    let oneSignalPret = false;
+    const message = document.getElementById("message");
+    const boutons = document.querySelectorAll("button");
 
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    let OS = null;
+    let pret = false;
+
+    function afficherErreur(erreur) {
+      console.error(erreur);
+      message.textContent =
+        "❌ Erreur : " +
+        (erreur.message || String(erreur));
+
+      boutons.forEach(b => b.disabled = false);
+    }
 
     OneSignalDeferred.push(async function(OneSignal) {
       try {
+        message.textContent = "Initialisation de OneSignal…";
+
         await OneSignal.init({
           appId: APP_ID,
-          serviceWorkerPath: "/nos-bons-notifications/OneSignalSDKWorker.js",
+          serviceWorkerPath:
+            "/nos-bons-notifications/OneSignalSDKWorker.js",
           serviceWorkerParam: {
             scope: "/nos-bons-notifications/"
           }
         });
 
-        oneSignalPret = true;
-        document.getElementById("message").textContent =
-          "Connexion prête. Choisis ton espace.";
+        OS = OneSignal;
+        pret = true;
 
-      } catch (e) {
-        document.getElementById("message").textContent =
-          "Erreur de connexion : " + e.message;
-        console.error(e);
+        boutons.forEach(b => b.disabled = false);
+
+        message.textContent =
+          "✅ Connexion prête. Choisis ton espace.";
+
+      } catch (erreur) {
+        afficherErreur(erreur);
       }
     });
 
     async function associer(personne) {
-      const message = document.getElementById("message");
-      const boutons = document.querySelectorAll("button");
+      if (!pret || !OS) {
+        message.textContent =
+          "OneSignal n'est pas encore prêt. Recharge la page.";
+        return;
+      }
 
       boutons.forEach(b => b.disabled = true);
 
       try {
-        if (!oneSignalPret) {
-          throw new Error("OneSignal n'est pas encore prêt. Recharge la page.");
+        message.textContent =
+          "Vérification de l'autorisation…";
+
+        if (!OS.Notifications.permission) {
+          await OS.Notifications.requestPermission();
         }
 
-        message.textContent = "Activation des notifications…";
-
-        const permission =
-          await OneSignal.Notifications.permissionNative();
-
-        if (!permission) {
-          await OneSignal.Notifications.requestPermission();
+        if (!OS.Notifications.permission) {
+          throw new Error(
+            "Autorisation refusée. Vérifie les réglages de notifications."
+          );
         }
-
-        await OneSignal.User.PushSubscription.optIn();
-
-        message.textContent = "Association du téléphone…";
-
-        await OneSignal.login(personne);
 
         message.textContent =
-          "✅ Téléphone associé à " +
-          (personne === "maxime" ? "Maxime" : "Madame") +
-          " et demande de réactivation effectuée ! ❤️";
+          "Réactivation de l'abonnement…";
 
-      } catch (e) {
-        message.textContent = "❌ Erreur : " + e.message;
-        console.error(e);
+        await OS.User.PushSubscription.optIn();
+
+        message.textContent =
+          "Association du téléphone…";
+
+        await OS.login(personne);
+
+        message.textContent =
+          "Vérification finale…";
+
+        await new Promise(resolve => setTimeout(resolve, 3000));
+
+        const abonnement = OS.User.PushSubscription;
+
+        if (abonnement.optedIn === true) {
+          message.textContent =
+            "❤️ Téléphone associé à " +
+            (personne === "maxime" ? "Maxime" : "Madame") +
+            ". Notifications activées !";
+        } else {
+          message.textContent =
+            "⚠️ Association effectuée, mais abonnement non confirmé.";
+        }
+
+      } catch (erreur) {
+        afficherErreur(erreur);
       } finally {
         boutons.forEach(b => b.disabled = false);
       }
     }
+
+    document.getElementById("maxime").addEventListener(
+      "click",
+      () => associer("maxime")
+    );
+
+    document.getElementById("madame").addEventListener(
+      "click",
+      () => associer("madame")
+    );
   </script>
 </body>
 </html>
-
+```
