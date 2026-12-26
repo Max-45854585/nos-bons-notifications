@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="manifest" href="/nos-bons-notifications/manifest.json">
   <title>Nos bons à deux ❤️</title>
+
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -14,6 +15,7 @@
       text-align: center;
       padding: 30px 18px;
     }
+
     .card {
       max-width: 420px;
       margin: 30px auto;
@@ -22,6 +24,7 @@
       border-radius: 18px;
       box-shadow: 0 4px 18px #00000012;
     }
+
     button {
       display: block;
       width: 100%;
@@ -34,9 +37,11 @@
       font-size: 18px;
       font-weight: bold;
     }
+
     button:disabled {
       opacity: 0.5;
     }
+
     #message {
       margin-top: 20px;
       line-height: 1.5;
@@ -47,22 +52,27 @@
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
   </script>
+
   <script
     src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"
     defer>
   </script>
 </head>
+
 <body>
   <div class="card">
     <h1>Nos bons à deux ❤️</h1>
     <p>Choisis à qui appartient ce téléphone.</p>
+
     <button id="maxime" disabled>Je suis Maxime</button>
     <button id="madame" disabled>Je suis Madame</button>
+
     <div id="message">Chargement de OneSignal…</div>
   </div>
 
   <script>
-    const APP_ID = "b2addfbd-8dda-40a5-bac6-ace6e7608f6b";
+    const APP_ID = "b2addfbd-8dda-40a5-bac6-ace6e7606f8b";
+
     const SAFARI_ID =
       "web.onesignal.auto.31ba082c-c81b-42a5-be17-ec59d526e60e";
 
@@ -87,7 +97,7 @@
           appId: APP_ID,
           safari_web_id: SAFARI_ID,
           serviceWorkerPath:
-            "nos-bons-notifications/OneSignalSDKWorker.js",
+            "/nos-bons-notifications/OneSignalSDKWorker.js",
           serviceWorkerParam: {
             scope: "/nos-bons-notifications/"
           }
@@ -109,10 +119,10 @@
     });
 
     setTimeout(function() {
-      if (!pret && message.textContent.includes("Initialisation")) {
+      if (!pret &&
+          message.textContent.includes("Initialisation")) {
         message.textContent =
-          "⚠️ OneSignal ne termine pas son initialisation. " +
-          "Recharge la page et relève ce message.";
+          "⚠️ OneSignal ne termine pas son initialisation.";
       }
     }, 20000);
 
@@ -134,14 +144,16 @@
         }
 
         if (!OS.Notifications.permission) {
-          throw new Error("Autorisation des notifications refusée.");
+          throw new Error(
+            "Autorisation des notifications refusée."
+          );
         }
 
         message.textContent = "Association à " + personne + "…";
 
         await OS.login(personne);
 
-        message.textContent = "Réactivation de l'abonnement…";
+        message.textContent = "Activation de l'abonnement…";
 
         await OS.User.PushSubscription.optIn();
 
@@ -169,13 +181,15 @@
     }
 
     document.getElementById("maxime").addEventListener(
-      "click", function() {
+      "click",
+      function() {
         associer("maxime");
       }
     );
 
     document.getElementById("madame").addEventListener(
-      "click", function() {
+      "click",
+      function() {
         associer("madame");
       }
     );
