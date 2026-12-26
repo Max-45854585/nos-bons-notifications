@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -76,28 +77,31 @@
 
     let OS = null;
     let pret = false;
-    let initialisationTerminee = false;
+    let erreurInitialisation = false;
 
     function afficherErreur(erreur) {
+      erreurInitialisation = true;
       console.error("OneSignal :", erreur);
+
       message.textContent =
         "❌ Erreur OneSignal : " +
         (erreur.message || String(erreur));
+
+      boutons.forEach(b => b.disabled = true);
     }
 
-    // Détection du chargement du SDK
+    // Détection d'un échec de chargement du SDK
     const scriptSDK = document.querySelector(
       'script[src*="OneSignalSDK.page.js"]'
     );
 
     scriptSDK.addEventListener("error", function() {
-      initialisationTerminee = true;
       afficherErreur(
         new Error("Impossible de charger le SDK OneSignal.")
       );
     });
 
-    // Initialisation officielle OneSignal
+    // Initialisation OneSignal
     OneSignalDeferred.push(async function(OneSignal) {
       try {
         message.textContent = "Initialisation de OneSignal…";
@@ -109,7 +113,7 @@
             "web.onesignal.auto.31ba082c-c81b-42a5-be17-ec59d526e60e",
 
           serviceWorkerPath:
-            "/nos-bons-notifications/OneSignalSDKWorker.js",
+            "nos-bons-notifications/OneSignalSDKWorker.js",
 
           serviceWorkerParam: {
             scope: "/nos-bons-notifications/"
@@ -122,27 +126,23 @@
 
         OS = OneSignal;
         pret = true;
-        initialisationTerminee = true;
 
-        boutons.forEach(function(b) {
-          b.disabled = false;
-        });
+        boutons.forEach(b => b.disabled = false);
 
         message.textContent =
           "✅ OneSignal est prêt. Choisis ton espace.";
 
       } catch (erreur) {
-        initialisationTerminee = true;
         afficherErreur(erreur);
       }
     });
 
-    // Délai de diagnostic
+    // Diagnostic après 20 secondes
     setTimeout(function() {
-      if (!initialisationTerminee) {
+      if (!pret && !erreurInitialisation) {
         message.textContent =
-          "⚠️ OneSignal ne termine pas son initialisation. " +
-          "Le SDK ou le service worker est bloqué.";
+          "⚠️ Initialisation bloquée après 20 secondes. " +
+          "Le SDK ou le service worker ne répond pas.";
       }
     }, 20000);
 
@@ -154,9 +154,7 @@
         return;
       }
 
-      boutons.forEach(function(b) {
-        b.disabled = true;
-      });
+      boutons.forEach(b => b.disabled = true);
 
       try {
         message.textContent =
@@ -178,15 +176,15 @@
         await OS.login(personne);
 
         message.textContent =
-          "Activation des notifications…";
+          "Réactivation de l'abonnement…";
 
         await OS.User.PushSubscription.optIn();
 
-        await new Promise(function(resolve) {
-          setTimeout(resolve, 3000);
-        });
+        await new Promise(resolve => setTimeout(resolve, 2000));
 
-        if (OS.User.PushSubscription.optedIn === true) {
+        const abonnement = OS.User.PushSubscription;
+
+        if (abonnement.optedIn === true) {
           message.textContent =
             "❤️ Téléphone associé à " +
             (personne === "maxime" ? "Maxime" : "Madame") +
@@ -197,27 +195,23 @@
         }
 
       } catch (erreur) {
-        afficherErreur(erreur);
+        console.error("Erreur association :", erreur);
+        message.textContent =
+          "❌ Erreur : " +
+          (erreur.message || String(erreur));
       } finally {
-        boutons.forEach(function(b) {
-          b.disabled = false;
-        });
+        boutons.forEach(b => b.disabled = false);
       }
     }
 
     document.getElementById("maxime").addEventListener(
-      "click",
-      function() {
-        associer("maxime");
-      }
+      "click", () => associer("maxime")
     );
 
     document.getElementById("madame").addEventListener(
-      "click",
-      function() {
-        associer("madame");
-      }
+      "click", () => associer("madame")
     );
   </script>
 </body>
 </html>
+```
